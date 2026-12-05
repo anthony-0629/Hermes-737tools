@@ -11,7 +11,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<title>【试用v3.8】737工具 · 记忆项目库</title>
+<title>【试用v3.9】737工具 · 刹车冷却·最小注意速度</title>
 <style>
 :root{
   --bg:#0d141d; --panel:#16202e; --panel2:#1c2a3c; --line:#2b3d54;
@@ -340,7 +340,7 @@ tr.sel td{background:rgba(79,195,247,.10);}
 <section id="t7" hidden>
   <div class="card">
     <h2>刹车冷却计划 · 计算页面</h2>
-    <p class="note" style="margin:6px 0 10px">数据源：QRH 性能-飞行中「推荐的刹车冷却计划」。737-800W＝7B24/7B26/7B26SFP1 同表；737-700W 高高度表覆盖压力高度10–14.5千英尺；737-8 压力高度＞10千英尺自动切换高高度表，滑行每NM＋2.0（OAT＜−25℃或＞30℃时＋3.0），其余机型每NM＋1.0。表速与地速算法不同：<b>按表速（IAS）查表须作风修正——减1/2顶风或加1.5倍顺风；按地速（GS）查表不考虑风，但必须按海平面＋15℃查表。</b></p>
+    <p class="note" style="margin:6px 0 10px">数据源：QRH 性能-飞行中「推荐的刹车冷却计划」。737-800W＝7B24/7B26/7B26SFP1 同表；737-700W 高高度表覆盖压力高度10–14.5千英尺；737-8 压力高度＞10千英尺自动切换高高度表，滑行每NM＋2.0（OAT＜−25℃或＞30℃时＋3.0），其余机型每NM＋1.0。表速与地速算法不同：<b>按表速（IAS）查表须作风修正——减1/2顶风或加1.5倍顺风；按地速（GS）查表不考虑风，但必须按海平面＋15℃查表。<br>· <b>进入注意区最小速度</b>＝基准能量（中断起飞E_R，含滑行/残余）超过注意区前最后一格正常冷却刻度（NG 29.4、737-8 28.2）的最小刹车速度（取整）。</b></p>
     <h3 style="color:var(--acc);font-size:14px;margin:12px 0 6px">① 机型</h3>
     <div class="row" id="acPick7"></div>
     <h3 style="color:var(--acc);font-size:14px;margin:12px 0 6px">② 反推</h3>
@@ -1142,8 +1142,23 @@ function calc7(){
     V += B7.windTW ? 1.5*wk : -0.5*wk;
   }
   const W=+($('#wt7').value||0)/1000, taxi=+($('#taxi7').value||0), resid=+($('#resid7').value||0);
-  if(!V||!W){ $('#res7').innerHTML=''; $('#zone7').textContent=''; return; }
+  if(!W){ $('#res7').innerHTML=''; $('#zone7').textContent=''; return; }
   const chart = T.A ? (pa<=10 ? T.A : T.B) : T.chart;
+  // 进入注意区最小速度：基准能量（中断起飞E_R）＋滑行/残余 超过注意区前最后一格正常冷却刻度即进入注意区
+  const bnd = T.cool.e[T.cool.e.length-1];
+  const tnmX = T.taxi3 && (oat<-25 || oat>30) ? 3.0 : T.taxi;
+  const addX = resid + tnmX*taxi;
+  let minV=null;
+  for(let v=chart.sp[0]; v<=chart.sp[chart.sp.length-1]; v++){
+    const eX=ERof(chart, W, oat, v, pa);
+    if(eX!=null && eX+addX >= bnd){ minV=v; break; }
+  }
+  if(!V){
+    if(minV==null){ $('#res7').innerHTML=''; $('#zone7').textContent=''; return; }
+    $('#res7').innerHTML = `<div class="kv" style="grid-column:1/-1"><div class="k">进入注意区 · 最小刹车速度（中断起飞基准${B7.gs?'，地速口径':''}）</div><div class="v" style="color:#c98a1a;font-size:26px">${minV} KT</div></div>`;
+    $('#zone7').innerHTML = `<b>${ACS7.find(x=>x[0]===B7.ac)[1]}｜${Math.round(W*1000)}KG｜${B7.gs?'地速口径（海平面＋15℃）':`PA${Math.round(pa*1000)}FT／${oat}℃`}</b><br>输入刹车速度后可显示完整能量/冷却/BTMS结果。注意区判定＝修正后刹车总能量超过 ${bnd}（注意区前最后一格正常冷却刻度，NG 29.4／737-8 28.2）；着陆刹车方式因反推/气动分担能量，进入注意区的对应速度更高。`;
+    return;
+  }
   const WR = chart.w;
   const ER = ERof(chart, W, oat, V, pa);
   if(ER==null){ $('#res7').innerHTML='<div class="kv" style="grid-column:1/-1"><div class="v" style="color:#c94a3a;font-size:20px">该条件下图表无数据</div></div>'; $('#zone7').textContent=''; return; }
@@ -1157,7 +1172,7 @@ function calc7(){
   const air = li7(ae, c.air, Math.min(tot, ae[ae.length-1]));
   const gnd = li7(ge, c.gnd, Math.min(tot, ge[ge.length-1]));
   let zone, zc, zbig, zt;
-  if(tot<=T.zn[0]){
+  if(tot<=bnd){
     zone='正常区'; zc='var(--ok,#3a9d5d)';
     zbig = tot<=c.e[0] ? '无需冷却' : (B7.cool==='air' ? `${air.toFixed(1)} 分·空中` : `${gnd.toFixed(0)} 分·地面`);
     zt = tot<=c.e[0] ? '无需特殊程序。' : `空中放起落架约${air.toFixed(1)}分钟；地面等待约${gnd.toFixed(0)}分钟。`;
@@ -1168,15 +1183,18 @@ function calc7(){
     <div class="kv" style="grid-column:1/-1"><div class="k">修正后刹车总能量（百万英尺磅/每刹车）</div><div class="v">${tot.toFixed(1)}</div></div>
     <div class="kv"><div class="k">冷却时间（${B7.cool==='air'?'空中起落架放下':'地面'}）</div><div class="v" style="color:${zc}">${zbig}</div></div>
     <div class="kv"><div class="k">状态</div><div class="v" style="color:${zc}">${zone}</div></div>
+    <div class="kv"><div class="k">进入注意区最小速度</div><div class="v" style="color:#c98a1a;font-size:22px">${minV==null?'—（图表范围内不到）':minV+' KT'}</div></div>
     <div class="kv"><div class="k">刹车能量基准 E_R</div><div class="v" style="font-size:22px">${ER.toFixed(1)}</div></div>
     <div class="kv"><div class="k">本次刹车增加 E_B</div><div class="v" style="font-size:22px">${EB.toFixed(1)}</div></div>
     <div class="kv"><div class="k">BTMS预计指示</div><div class="v" style="font-size:22px">${btms.toFixed(1)}</div></div>`;
+  let mvTxt = minV==null ? '图表范围内不到' : (B7.gs ? minV+'kt（地速口径）' : minV+'kt'+((+($('#wk7').value||0)) ? `（含风修正＝表速${(B7.windTW?minV-1.5*(+($('#wk7').value||0)):minV+0.5*(+($('#wk7').value||0))).toFixed(0)}kt）` : ''));
+  mvTxt += `（中断起飞E_R基准，超过${bnd}即进入注意区）`;
   const vc = B7.gs ? `地速${V.toFixed(0)}kt（海平面＋15℃）` : `表速${(+$('#v7').value).toFixed(0)}kt${(+($('#wk7').value||0))?(B7.windTW?'＋顺风×1.5':'－顶风×0.5')+'＝修正'+V.toFixed(0)+'kt':''}（${oat}℃/PA${Math.round(pa*1000)}ft）`;
   const lim=[];
   if(W<WR[0]||W>WR[WR.length-1]) lim.push(`重量超出图表${WR[0]*1000}–${WR[WR.length-1]*1000}KG（按边界计算）`);
   if(pa<T.paR[0]||pa>T.paR[1]) lim.push(`高度超出${T.paR[0]*1000}–${T.paR[1]*1000}FT（按边界计算）`);
   const spR=chart.sp; if(V<spR[0]||V>spR[spR.length-1]) lim.push(`速度超出${spR[0]}–${spR[spR.length-1]}kt（按边界计算）`);
-  $('#zone7').innerHTML = `<b>${ACS7.find(x=>x[0]===B7.ac)[1]}｜${U}｜${B7.rev?'双发反推':'无反推'}｜${Math.round(W*1000)}KG｜${vc}｜滑行${taxi}NM${T.taxi3?`（每NM＋${tnm}）`:''}＋${resid? '残余'+resid : '无残余'}</b><br>${zt}${lim.length?'<br><span style="color:#c98a1a">'+lim.join('；')+'</span>':''}`;
+  $('#zone7').innerHTML = `<b>${ACS7.find(x=>x[0]===B7.ac)[1]}｜${U}｜${B7.rev?'双发反推':'无反推'}｜${Math.round(W*1000)}KG｜${vc}｜滑行${taxi}NM${T.taxi3?`（每NM＋${tnm}）`:''}＋${resid? '残余'+resid : '无残余'}</b><br>${zt}<br>进入注意区最小刹车速度：${mvTxt}。${lim.length?'<br><span style="color:#c98a1a">'+lim.join('；')+'</span>':''}`;
 }
 upd7l();
 
