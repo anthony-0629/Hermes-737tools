@@ -11,7 +11,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<title>【试用v3.9】737工具 · 刹车冷却·最小注意速度</title>
+<title>【试用v3.10】737工具 · 刹车冷却·最小注意速度</title>
 <style>
 :root{
   --bg:#0d141d; --panel:#16202e; --panel2:#1c2a3c; --line:#2b3d54;
@@ -340,7 +340,7 @@ tr.sel td{background:rgba(79,195,247,.10);}
 <section id="t7" hidden>
   <div class="card">
     <h2>刹车冷却计划 · 计算页面</h2>
-    <p class="note" style="margin:6px 0 10px">数据源：QRH 性能-飞行中「推荐的刹车冷却计划」。737-800W＝7B24/7B26/7B26SFP1 同表；737-700W 高高度表覆盖压力高度10–14.5千英尺；737-8 压力高度＞10千英尺自动切换高高度表，滑行每NM＋2.0（OAT＜−25℃或＞30℃时＋3.0），其余机型每NM＋1.0。表速与地速算法不同：<b>按表速（IAS）查表须作风修正——减1/2顶风或加1.5倍顺风；按地速（GS）查表不考虑风，但必须按海平面＋15℃查表。<br>· <b>进入注意区最小速度</b>＝基准能量（中断起飞E_R，含滑行/残余）超过注意区前最后一格正常冷却刻度（NG 29.4、737-8 28.2）的最小刹车速度（取整）。</b></p>
+    <p class="note" style="margin:6px 0 10px">数据源：QRH 性能-飞行中「推荐的刹车冷却计划」。737-800W＝7B24/7B26/7B26SFP1 同表；737-700W 高高度表覆盖压力高度10–14.5千英尺；737-8 压力高度＞10千英尺自动切换高高度表，滑行每NM＋2.0（OAT＜−25℃或＞30℃时＋3.0），其余机型每NM＋1.0。表速与地速算法不同：<b>按表速（IAS）查表须作风修正——减1/2顶风或加1.5倍顺风；按地速（GS）查表不考虑风，但必须按海平面＋15℃查表。<br>· <b>进入注意区最小速度</b>＝基准能量（中断起飞E_R，含滑行/残余）达到注意区标注起始值（NG 30、737-8 29.9，即图表"30至41／29.9至41"注意区的下限）的最小刹车速度（取整）。</b></p>
     <h3 style="color:var(--acc);font-size:14px;margin:12px 0 6px">① 机型</h3>
     <div class="row" id="acPick7"></div>
     <h3 style="color:var(--acc);font-size:14px;margin:12px 0 6px">② 反推</h3>
@@ -1144,8 +1144,8 @@ function calc7(){
   const W=+($('#wt7').value||0)/1000, taxi=+($('#taxi7').value||0), resid=+($('#resid7').value||0);
   if(!W){ $('#res7').innerHTML=''; $('#zone7').textContent=''; return; }
   const chart = T.A ? (pa<=10 ? T.A : T.B) : T.chart;
-  // 进入注意区最小速度：基准能量（中断起飞E_R）＋滑行/残余 超过注意区前最后一格正常冷却刻度即进入注意区
-  const bnd = T.cool.e[T.cool.e.length-1];
+  // 进入注意区最小速度：基准能量（中断起飞E_R）＋滑行/残余 达到注意区标注起始（NG 30／737-8 29.9）即进入注意区
+  const bnd = T.zn[0];
   const tnmX = T.taxi3 && (oat<-25 || oat>30) ? 3.0 : T.taxi;
   const addX = resid + tnmX*taxi;
   let minV=null;
@@ -1156,7 +1156,7 @@ function calc7(){
   if(!V){
     if(minV==null){ $('#res7').innerHTML=''; $('#zone7').textContent=''; return; }
     $('#res7').innerHTML = `<div class="kv" style="grid-column:1/-1"><div class="k">进入注意区 · 最小刹车速度（中断起飞基准${B7.gs?'，地速口径':''}）</div><div class="v" style="color:#c98a1a;font-size:26px">${minV} KT</div></div>`;
-    $('#zone7').innerHTML = `<b>${ACS7.find(x=>x[0]===B7.ac)[1]}｜${Math.round(W*1000)}KG｜${B7.gs?'地速口径（海平面＋15℃）':`PA${Math.round(pa*1000)}FT／${oat}℃`}</b><br>输入刹车速度后可显示完整能量/冷却/BTMS结果。注意区判定＝修正后刹车总能量超过 ${bnd}（注意区前最后一格正常冷却刻度，NG 29.4／737-8 28.2）；着陆刹车方式因反推/气动分担能量，进入注意区的对应速度更高。`;
+    $('#zone7').innerHTML = `<b>${ACS7.find(x=>x[0]===B7.ac)[1]}｜${Math.round(W*1000)}KG｜${B7.gs?'地速口径（海平面＋15℃）':`PA${Math.round(pa*1000)}FT／${oat}℃`}</b><br>输入刹车速度后可显示完整能量/冷却/BTMS结果。注意区判定＝修正后刹车总能量超过 ${bnd}（图表注意区标注起始值，注意区＝30至41（NG）／29.9至41（737-8））；着陆刹车方式因反推/气动分担能量，进入注意区的对应速度更高。`;
     return;
   }
   const WR = chart.w;
@@ -1174,7 +1174,7 @@ function calc7(){
   let zone, zc, zbig, zt;
   if(tot<=bnd){
     zone='正常区'; zc='var(--ok,#3a9d5d)';
-    zbig = tot<=c.e[0] ? '无需冷却' : (B7.cool==='air' ? `${air.toFixed(1)} 分·空中` : `${gnd.toFixed(0)} 分·地面`);
+    zbig = tot<=c.e[0] ? '无需冷却' : (B7.cool==='air' ? `${air.toFixed(1)} 分·空中` : `${gnd.toFixed(1)} 分·地面`);
     zt = tot<=c.e[0] ? '无需特殊程序。' : `空中放起落架约${air.toFixed(1)}分钟；地面等待约${gnd.toFixed(0)}分钟。`;
   } else if(tot<=T.zn[1]){ zone='注意区'; zc='#c98a1a'; zbig='注意区·延迟起飞'; zt='机轮熔塞可能熔化——延迟起飞，1小时后重新检查；如起飞后出现过热，尽快放起落架至少7分钟。'; }
   else{ zone='熔塞熔化区'; zc='#c94a3a'; zbig='熔塞熔化区'; zt='迅速脱离跑道；除必要不得接通停留刹车；1小时内不得接近起落架或滑行，可能需更换轮胎/机轮/刹车；如起飞后出现过热，尽快放起落架至少12分钟。'; }
@@ -1188,7 +1188,7 @@ function calc7(){
     <div class="kv"><div class="k">本次刹车增加 E_B</div><div class="v" style="font-size:22px">${EB.toFixed(1)}</div></div>
     <div class="kv"><div class="k">BTMS预计指示</div><div class="v" style="font-size:22px">${btms.toFixed(1)}</div></div>`;
   let mvTxt = minV==null ? '图表范围内不到' : (B7.gs ? minV+'kt（地速口径）' : minV+'kt'+((+($('#wk7').value||0)) ? `（含风修正＝表速${(B7.windTW?minV-1.5*(+($('#wk7').value||0)):minV+0.5*(+($('#wk7').value||0))).toFixed(0)}kt）` : ''));
-  mvTxt += `（中断起飞E_R基准，超过${bnd}即进入注意区）`;
+  mvTxt += `（中断起飞E_R基准，≥${bnd}即注意区）`;
   const vc = B7.gs ? `地速${V.toFixed(0)}kt（海平面＋15℃）` : `表速${(+$('#v7').value).toFixed(0)}kt${(+($('#wk7').value||0))?(B7.windTW?'＋顺风×1.5':'－顶风×0.5')+'＝修正'+V.toFixed(0)+'kt':''}（${oat}℃/PA${Math.round(pa*1000)}ft）`;
   const lim=[];
   if(W<WR[0]||W>WR[WR.length-1]) lim.push(`重量超出图表${WR[0]*1000}–${WR[WR.length-1]*1000}KG（按边界计算）`);
